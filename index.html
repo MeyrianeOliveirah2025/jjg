@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Quiz de Frações – Escola Henrique Gonçalves da Justa</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{
+    /* Cores base para UI (cartões brancos e textos azul-escuro) */
+    --card:#ffffff;
+    --ink:#0f172a;
+    --warn:#eab308; --ok:#22c55e; --bad:#ef4444;
+
+    /* Paletas de céu */
+    --day1:#6dd5fa;  --day2:#2980f2;   /* dia */
+    --night1:#0f0c29;--night2:#302b63; /* noite */
+
+    /* Cores de elementos do céu */
+    --sun:#ffd166;
+    --moon:#e0e7ff;
+    --cloud:#ffffff;
+    --cloud-dark:#c7d2fe;
+    --rain:#60a5fa;
+    --star:#c4b5fd;
+  }
+
+  *{ box-sizing:border-box }
+  html,body{ height:100% }
+  body{
+    margin:0;
+    font-family:Arial, Helvetica, sans-serif;
+    color:var(--ink);
+    text-align:center;
+    min-height:100vh;
+    position:relative;
+    overflow-x:hidden;
+  }
+
+  /* ======== CENÁRIO (fundo animado) ======== */
+  .sky{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    overflow:hidden;
+    background:linear-gradient(180deg,var(--day1),var(--day2));
+    transition:background 800ms ease;
+  }
+
+  /* Sol */
+  .sun{
+    position:absolute;
+    width:140px; height:140px; border-radius:50%;
+    background:radial-gradient(circle at 30% 30%, #fff 0 30%, var(--sun) 31% 100%);
+    top:8vh; left:10vw;
+    box-shadow:0 0 40px 10px #ffd16688, 0 0 80px 30px #ffd16633 inset;
+    animation:spin 40s linear infinite;
+    transform-origin:center;
+    opacity:.95;
+    filter:saturate(1.05);
+  }
+  @keyframes spin { to{ transform:rotate(360deg)} }
+
+  /* Lua */
+  .moon{
+    position:absolute;
+    width:120px; height:120px; border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, #fff 0 35%, var(--moon) 36% 100%);
+    top:10vh; right:12vw;
+    box-shadow:0 0 24px 6px #a5b4fc77, 0 0 60px 20px #93c5fd33 inset;
+    filter:grayscale(.1);
+    opacity:0; /* aparece no modo noite */
+    transition:opacity 600ms ease;
+  }
+  .moon::after{
+    /* crateras */
+    content:"";
+    position:absolute; inset:0;
+    background:
+      radial-gradient(circle at 30% 40%, #bfc6ff 0 6%, transparent 7%) ,
+      radial-gradient(circle at 55% 65%, #c7ceff 0 5%, transparent 6%) ,
+      radial-gradient(circle at 70% 30%, #c7ceff 0 4%, transparent 5%);
+    border-radius:50%;
+    opacity:.6;
+  }
+
+  /* Estrelas (noite) */
+  .stars{
+    position:absolute; inset:0;
+    background:
+      radial-gradient(circle, var(--star) 1px, transparent 1px) 10% 20%/120px 120px,
+      radial-gradient(circle, var(--star) 1px, transparent 1px) 40% 80%/140px 140px,
+      radial-gradient(circle, var(--star) 1px, transparent 1px) 70% 30%/160px 160px,
+      radial-gradient(circle, var(--star) 1px, transparent 1px) 85% 65%/110px 110px;
+    opacity:0;
+    transition:opacity 600ms ease;
+  }
+
+  /* Nuvens */
+  .cloud{
+    position:absolute;
+    background:var(--cloud);
+    width:260px; height:84px; border-radius:50px;
+    filter:blur(.2px);
+    opacity:.9;
+    animation:cloud-drift 60s linear infinite;
+  }
+  .cloud::before, .cloud::after{
+    content:"";
+    position:absolute; background:inherit; border-radius:50%;
+  }
+  .cloud::before{ width:120px; height:120px; left:30px; top:-40px }
+  .cloud::after { width:140px; height:140px; left:120px; top:-60px }
+
+  .cloud.slow{ animation-duration:80s; opacity:.85 }
+  .cloud.fast{ animation-duration:45s; opacity:.92 }
+  .cloud.dark{ background:var(--cloud-dark) }
+  @keyframes cloud-drift{
+    from{ transform:translateX(-40vw) }
+    to  { transform:translateX(120vw) }
+  }
+
+  /* Chuva */
+  .rain{ position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity 400ms ease }
+  .drop{
+    position:absolute;
+    width:2px; height:18px; background:linear-gradient(to bottom, #ffffffaa, var(--rain));
+    top:-20px;
+    animation:rain-fall 1.2s linear infinite;
+    border-radius:1px;
+  }
+  @keyframes rain-fall{
+    to{ transform:translateY(110vh) }
+  }
+
+  /* Camada de conteúdo */
+  .content{ position:relative; z-index:2 }
+
+  /* ======== UI do Quiz ======== */
+  .school-name{
+    font-size:1.1rem;
+    margin:10px 0 6px;
+    font-weight:700;
+    color:#fff;
+    text-shadow:1px 1px 3px #0f172a77;
+  }
+  h1{ margin:10px 8px; color:#ffffff; text-shadow:1px 1px 2px #0a0f2a66 }
+  h2{ margin:8px; }
+
+  .wrap{ width:min(960px,94%); margin:0 auto 32px }
+  .box{
+    background:var(--card);
+    color:var(--ink);
+    padding:20px;
+    margin:16px 0;
+    border-radius:16px;
+    box-shadow:0 4px 15px rgba(0,0,0,0.15);
+  }
+  .q{ font-size:1.2rem; margin:0 0 14px }
+  .btn{ font-size:1rem; padding:10px 18px; margin:6px; border:0; border-radius:10px; cursor:pointer }
+  .btn-true{ background:#06b6d4; color:#002 }
+  .btn-false{ background:#f97316; color:#201 }
+  .btn-adv{ background:#0f172a; color:#fff }
+  .inp{ font-size:1rem; padding:10px 12px; border-radius:10px; border:1px solid #cbd5e1; width:min(360px, 90%); text-align:center }
+  .msg{ color:var(--warn); font-weight:bold; margin-top:10px }
+  .score{ font-size:1.1rem }
+  .ok{ color:var(--ok); font-weight:bold }
+  .badpill{ color:#fff; background:var(--bad); padding:2px 8px; border-radius:8px }
+  #ranking ul{ text-align:left; margin:0; padding-left:20px }
+  .hint{ font-size:.95rem; opacity:.9 }
+  .row{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; align-items:center }
+  .inp:focus, .btn:focus{ outline:3px solid #94a3b8; outline-offset:2px }
+</style>
+</head>
+<body>
+
+  <!-- CÉU / CENÁRIO -->
+  <div class="sky" id="sky">
+    <div class="stars" id="stars"></div>
+    <div class="sun" id="sun"></div>
+    <div class="moon" id="moon"></div>
+
+    <!-- nuvens (algumas fixas com velocidades diferentes) -->
+    <div class="cloud slow" style="top:18vh; left:-25vw"></div>
+    <div class="cloud fast" style="top:30vh; left:-45vw"></div>
+    <div class="cloud slow" style="top:55vh; left:-35vw"></div>
+    <div class="cloud fast" style="top:70vh; left:-60vw"></div>
+
+    <!-- camada de chuva (preenchida via JS) -->
+    <div class="rain" id="rain"></div>
+  </div>
+
+  <!-- CONTEÚDO -->
+  <div class="content">
+    <div class="school-name">Escola de Ensino Fundamental Henrique Gonçalves da Justa</div>
+    <h1>Quiz de Frações – 5 Fases</h1>
+
+    <div class="wrap">
+      <!-- Boas-vindas / nome -->
+      <div id="welcome" class="box">
+        <h2>Bem-vindo(a)!</h2>
+        <p>Digite seu nome para começar:</p>
+        <div class="row">
+          <input id="player-name" class="inp" placeholder="Seu nome completo" autocomplete="name" />
+          <button id="start-btn" class="btn btn-adv">Iniciar</button>
+        </div>
+        <p id="welcome-msg" class="msg"></p>
+        <p class="hint">O nome será usado no ranking e lembrado no navegador.</p>
+      </div>
+
+      <div id="quiz" class="box" style="display:none"></div>
+
+      <div id="ranking" class="box">
+        <h2>Ranking (tempo por fase)</h2>
+        <ul id="ranking-list"></ul>
+      </div>
+    </div>
+  </div>
+
+<!-- ====================== LÓGICA DO JOGO ====================== -->
+<script>
+/* ---------- CENÁRIOS por fase ----------
+   0: dia   (sem chuva)
+   1: noite (sem chuva)
+   2: dia   (com chuva)
+   3: noite (com chuva)
+   4: dia   (sem chuva)
+---------------------------------------- */
+const SCENES = [
+  { mode:"day",   rain:false },
+  { mode:"night", rain:false },
+  { mode:"day",   rain:true  },
+  { mode:"night", rain:true  },
+  { mode:"day",   rain:false },
+];
+
+const sky   = document.getElementById('sky');
+const sun   = document.getElementById('sun');
+const moon  = document.getElementById('moon');
+const stars = document.getElementById('stars');
+const rain  = document.getElementById('rain');
+
+function clearRain(){
+  rain.innerHTML = "";
+  rain.style.opacity = 0;
+}
+function makeRain(drops=80){
+  clearRain();
+  const vw = Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
+  for(let i=0;i<drops;i++){
+    const d = document.createElement('div');
+    d.className = 'drop';
+    d.style.left = Math.random()*vw + 'px';
+    d.style.animationDuration = (0.9 + Math.random()*0.9) + 's';
+    d.style.animationDelay = (Math.random()*1.2) + 's';
+    rain.appendChild(d);
+  }
+  requestAnimationFrame(()=>{ rain.style.opacity = .9; });
+}
+
+function applySceneForPhase(phaseIndex){
+  const sc = SCENES[phaseIndex] || SCENES[0];
+  if(sc.mode === 'day'){
+    sky.style.background = `linear-gradient(180deg, var(--day1), var(--day2))`;
+    sun.style.opacity = 1;
+    moon.style.opacity = 0;
+    stars.style.opacity = 0;
+    document.querySelectorAll('.cloud').forEach(c=> c.classList.remove('dark'));
+  }else{
+    sky.style.background = `linear-gradient(180deg, var(--night1), var(--night2))`;
+    sun.style.opacity = 0;
+    moon.style.opacity = 1;
+    stars.style.opacity = .6;
+    document.querySelectorAll('.cloud').forEach(c=> c.classList.add('dark'));
+  }
+  if(sc.rain){ makeRain(90); } else { clearRain(); }
+}
+
+/* ----------------- QUIZ (mesma lógica ampliada) ----------------- */
+const phasesConfig = [
+  { senha:"FASE2", questionsPerPhase:10 },
+  { senha:"FASE3", questionsPerPhase:10 },
+  { senha:"FASE4", questionsPerPhase:10 },
+  { senha:"FASE5", questionsPerPhase:10 },
+  { senha:"FIM",   questionsPerPhase: 1 }
+];
+
+let playerName = "";
+let currentPhaseIndex = 0;
+let currentQuestionIndex = 0;
+let correctAnswers = 0;
+let phaseStart = Date.now();
+let phaseQuestions = [];
+
+const $ = sel => document.querySelector(sel);
+function startPhaseTimer(){ phaseStart = Date.now(); }
+function elapsedSeconds(){ return Math.round((Date.now() - phaseStart)/1000); }
+function gcd(a,b){ while(b){ [a,b] = [b, a%b]; } return Math.abs(a); }
+function simplify(num, den){ const g = gcd(num, den)||1; return {n: Math.trunc(num/g), d: Math.trunc(den/g)}; }
+function addFrac(a,b,c,d){ return simplify(a*d + b*c, b*d); }
+function subFrac(a,b,c,d){ return simplify(a*d - b*c, b*d); }
+function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function coin(){ return Math.random()<0.5; }
+
+/* Geração das questões */
+function genEquivalenceQuestion(){
+  let a = randInt(1,9), b = randInt(2,10);
+  ({n:a,d:b} = simplify(a,b));
+  const isTrue = coin(); let c,d;
+  if(isTrue){ const k = randInt(2,6); c=a*k; d=b*k; }
+  else{
+    if(coin()){ c=a*randInt(2,6); d=b*randInt(2,6); if(c*b===d*a) d++; }
+    else{ c=a; d=b+randInt(1,4); const s=simplify(c,d); if(s.n===a&&s.d===b) d++; }
+  }
+  return { q:`${a}/${b} é equivalente a ${c}/${d}`, a:isTrue };
+}
+function genComparisonQuestion(){
+  let a = randInt(1,9), b = randInt(2,10);
+  let c = randInt(1,9), d = randInt(2,10);
+  const left=a/b, right=c/d, askGreater = coin();
+  const truth = askGreater ? (left>right) : !(left>right);
+  const text = askGreater ? `${a}/${b} é maior que ${c}/${d}` : `${a}/${b} não é maior que ${c}/${d}`;
+  return { q:text, a:truth };
+}
+function genSimplificationQuestion(){
+  let a = randInt(2,18), b = randInt(2,18);
+  const s = simplify(a,b); const isTrue = coin(); let x,y;
+  if(isTrue){ x=s.n; y=s.d; }
+  else{
+    x=Math.max(1,s.n+(coin()?1:-1)); y=Math.max(2,s.d+(coin()?1:-1));
+    const s2=simplify(x,y); if(s2.n===s.n&&s2.d===s.d) y++;
+  }
+  return { q:`${a}/${b} na forma simplificada é ${x}/${y}`, a:isTrue };
+}
+function genAdditionQuestion(){
+  let b=randInt(2,9), d=randInt(2,9);
+  let a=randInt(1,b-1), c=randInt(1,d-1);
+  const sum=addFrac(a,b,c,d); const isTrue=coin(); let x,y;
+  if(isTrue){ x=sum.n; y=sum.d; }
+  else{
+    if(coin()){ x=Math.max(1,sum.n+(coin()?1:-1)); y=sum.d; }
+    else{ x=sum.n; y=Math.max(2,sum.d+(coin()?1:-1)); }
+    const s2=simplify(x,y); if(s2.n===sum.n&&s2.d===sum.d) y++;
+  }
+  return { q:`${a}/${b} + ${c}/${d} = ${x}/${y}`, a:isTrue };
+}
+function genSubtractionQuestion(){
+  let b=randInt(2,9), d=randInt(2,9);
+  let a=randInt(1,b-1), c=randInt(1,d-1);
+  if(a/b < c/d){ [a,c]=[c,a]; [b,d]=[d,b]; }
+  const diff=subFrac(a,b,c,d); const isTrue=coin(); let x,y;
+  if(isTrue){ x=diff.n; y=diff.d; }
+  else{
+    if(diff.n===0){ x=1; y=randInt(2,10); }
+    else{
+      if(coin()){ x=Math.max(0,diff.n+(coin()?1:-1)); y=diff.d; }
+      else{ x=diff.n; y=Math.max(2,diff.d+(coin()?1:-1)); }
+    }
+    const s2=simplify(x,y); if(s2.n===diff.n&&s2.d===diff.d) y++;
+  }
+  return { q:`${a}/${b} - ${c}/${d} = ${x}/${y}`, a:isTrue };
+}
+
+const GENERATORS = [
+  genEquivalenceQuestion,
+  genComparisonQuestion,
+  genSimplificationQuestion,
+  genAdditionQuestion,
+  genSubtractionQuestion
+];
+
+function buildPhaseQuestions(qty, isFinal=false){
+  if(isFinal) return [{ q:"Parabéns! Você completou o quiz.", a:true }];
+  const qs=[]; for(let i=0;i<qty;i++){ const g=GENERATORS[i%GENERATORS.length]; qs.push(g()); }
+  for(let i=qs.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [qs[i],qs[j]]=[qs[j],qs[i]]; }
+  return qs;
+}
+
+/* Fluxo básico */
+function showWelcome(){
+  const saved = localStorage.getItem("quiz_player_name") || "";
+  $("#player-name").value = saved;
+  $("#welcome").style.display = "box"; // sem efeito, apenas placeholder
+  $("#quiz").style.display = "none";
+  $("#player-name").focus();
+}
+function startGame(){
+  const name = $("#player-name").value.trim();
+  if(name.length<2){ $("#welcome-msg").textContent="Digite um nome válido (mín. 2 caracteres)."; $("#player-name").focus(); return; }
+  playerName=name; localStorage.setItem("quiz_player_name", playerName);
+  $("#welcome").style.display="none";
+  $("#quiz").style.display="block";
+  currentPhaseIndex=0;
+  startPhaseTimer();
+  applySceneForPhase(currentPhaseIndex);   // <- aplica cenário da fase
+  loadPhase();
+}
+function loadPhase(){
+  const cfg=phasesConfig[currentPhaseIndex];
+  const isFinal=(currentPhaseIndex===phasesConfig.length-1);
+  phaseQuestions=buildPhaseQuestions(cfg.questionsPerPhase, isFinal);
+  currentQuestionIndex=0; correctAnswers=0;
+  loadQuestion();
+}
+function loadQuestion(){
+  const quiz=$("#quiz");
+  if(currentPhaseIndex>=phasesConfig.length){
+    quiz.innerHTML=`<h2>🎉 Quiz finalizado!</h2><p class="ok">Você concluiu todas as 5 fases.</p>`;
+    return;
+  }
+  const total=phaseQuestions.length, qObj=phaseQuestions[currentQuestionIndex];
+  quiz.innerHTML=`
+    <div class="q">${qObj.q}</div>
+    <div>
+      <button class="btn btn-true" onclick="answer(true)">Verdadeiro</button>
+      <button class="btn btn-false" onclick="answer(false)">Falso</button>
+    </div>
+    <p class="hint">Jogador(a): <strong>${playerName}</strong> • Fase ${currentPhaseIndex+1} • Questão ${currentQuestionIndex+1} de ${total}</p>
+  `;
+}
+function answer(ans){
+  const q=phaseQuestions[currentQuestionIndex];
+  if(ans===q.a) correctAnswers++;
+  currentQuestionIndex++;
+  if(currentQuestionIndex<phaseQuestions.length) loadQuestion(); else finishPhase();
+}
+function finishPhase(){
+  const quiz=$("#quiz");
+  const total=phaseQuestions.length, perc=(correctAnswers/total)*100;
+  quiz.innerHTML=`<p class="score">Você acertou <strong>${correctAnswers}</strong> de <strong>${total}</strong> (${perc.toFixed(0)}%).</p>`;
+  const isLast=(currentPhaseIndex===phasesConfig.length-1);
+
+  if(perc>=60 && !isLast){
+    const senhaProx=phasesConfig[currentPhaseIndex].senha;
+    const box=document.createElement('div'); box.className='box';
+    box.innerHTML=`
+      <h3>✅ Parabéns, ${playerName}! Você pode avançar de fase.</h3>
+      <p class="hint">Use a senha exibida abaixo para desbloquear a próxima fase.</p>
+      <p><strong>🔐 Senha da próxima fase:</strong>
+         <span style="background:#0f172a; color:#fff; padding:4px 8px; border-radius:8px; font-family:monospace">${senhaProx}</span></p>
+      <div class="row">
+        <input id="password-input" class="inp" placeholder="Digite a senha exatamente como acima" autocomplete="off" />
+        <button id="btn-continuar" class="btn btn-adv">Continuar</button>
+      </div>
+      <p id="password-msg" class="msg"></p>
+      <p class="hint">Dica: pressione Enter após digitar.</p>
+    `;
+    quiz.appendChild(box);
+    const input=$("#password-input"), btn=$("#btn-continuar");
+    input.focus();
+    btn.addEventListener('click', checkPassword);
+    input.addEventListener('keydown', e=>{ if(e.key==="Enter") checkPassword(); });
+  } else if(perc<60){
+    const fail=document.createElement('div'); fail.className='box';
+    fail.innerHTML=`<p class="badpill">Você não atingiu 60%. A fase será reiniciada com novas questões.</p>
+    <p class="hint">Tente novamente, ${playerName}! Você consegue.</p>`;
+    quiz.appendChild(fail);
+    setTimeout(()=>{ startPhaseTimer(); loadPhase(); }, 1800);
+  } else {
+    const end=document.createElement('div'); end.className='box';
+    end.innerHTML=`<h3>🎯 Parabéns, ${playerName}! Você terminou o quiz!</h3>`;
+    quiz.appendChild(end);
+    addToRanking(currentPhaseIndex+1, correctAnswers, phaseQuestions.length, elapsedSeconds());
+  }
+}
+function checkPassword(){
+  const input=$("#password-input"), msg=$("#password-msg");
+  if(!input) return;
+  const typed=input.value.trim(), must=phasesConfig[currentPhaseIndex].senha;
+  if(typed===must){
+    addToRanking(currentPhaseIndex+1, correctAnswers, phaseQuestions.length, elapsedSeconds());
+    currentPhaseIndex++;
+    startPhaseTimer();
+    applySceneForPhase(currentPhaseIndex);   // <- muda cenário ao avançar
+    loadPhase();
+  } else {
+    msg.textContent="Senha incorreta. Verifique e tente novamente.";
+    input.focus(); input.select();
+  }
+}
+function addToRanking(fase, acertos, total, tempoSeg){
+  const li=document.createElement('li');
+  li.textContent=`${playerName} — Fase ${fase}: ${acertos}/${total} em ${tempoSeg}s — ${new Date().toLocaleString()}`;
+  document.getElementById('ranking-list').appendChild(li);
+}
+
+/* Eventos iniciais */
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('player-name').addEventListener('keydown', e=>{ if(e.key==="Enter") startGame(); });
+
+/* Início */
+(function showWelcome(){
+  const saved = localStorage.getItem("quiz_player_name") || "";
+  document.getElementById("player-name").value = saved;
+})();
+</script>
+
+<!-- ======= BLOQUEIOS (sem atrapalhar inputs) ======= -->
+<script>
+  function isEditableTarget(e){
+    const t=e.target; return t && (t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable);
+  }
+  document.addEventListener("contextmenu", e => { if(!isEditableTarget(e)) e.preventDefault(); });
+  document.addEventListener("selectstart", e => { if(!isEditableTarget(e)) e.preventDefault(); });
+  document.addEventListener("copy", e => { if(!isEditableTarget(e)) e.preventDefault(); });
+  document.addEventListener("keydown", e => {
+    if(e.ctrlKey && (e.key==='u'||e.key==='U')) e.preventDefault();
+    if(e.key==='F12' || e.keyCode===123) e.preventDefault();
+    if(e.ctrlKey && e.shiftKey && (e.key.toLowerCase()==='i')) e.preventDefault();
+  });
+</script>
+</body>
+</html>
